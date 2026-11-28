@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <div class="container">
+    <div class="flex-row" style="justify-content: space-between; margin-bottom: 20px;">
+      <h1 style="margin: 0; text-align: left;">Admin Dashboard</h1>
+      <a href="<?= url ?>" target="_blank" class="btn-outline" style="text-decoration: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; text-align:center;">Lihat Publik</a>
+    </div>
+
+    <!-- Form Input Iuran -->
+    <div class="card" style="border-top: 4px solid var(--primary);">
+      <h2>Input Pembayaran Iuran</h2>
+      <div class="form-group">
+        <label>Peserta</label>
+        <select id="inputNama"></select>
+      </div>
+      <div class="flex-row" style="gap: 10px;">
+        <div class="form-group" style="flex: 2;">
+          <label>Bulan</label>
+          <select id="inputBulan"></select>
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label>Tahun</label>
+          <select id="inputTahun"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Besaran (Rp)</label>
+        <input type="text" id="inputBesaran" placeholder="100.000" oninput="formatRupiah(this)">
+      </div>
+      <button onclick="tambahIuran()">Catat Pembayaran</button>
+      
+      <!-- NOTIFIKASI TAMBAH IURAN -->
+      <div id="alertTambahIuran" class="inline-alert"></div>
+    </div>
+
+    <!-- Tabel Riwayat -->
+    <div class="card mt-3">
+      <h2>Riwayat Pembayaran</h2>
+      <div class="table-wrapper">
+        <table id="tableIuran">
+          <thead><tr><th>Bulan & Tahun</th><th>Nama</th><th>Besaran</th><th style="text-align:right;">Aksi</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tabel Peserta & Form Tambah -->
+    <div class="card mt-3">
+      <div class="flex-row" style="justify-content: space-between; align-items: flex-end; margin-bottom: 15px; flex-wrap: wrap;">
+        <h2 style="margin: 0;">Daftar Peserta</h2>
+        <div style="width: 100%; max-width: 400px;">
+          <div class="flex-row" style="gap: 10px; align-items: center;">
+            <input type="text" id="newPeserta" placeholder="Ketik nama peserta baru..." style="flex: 1; padding: 8px 12px; font-size: 0.9rem;">
+            <button onclick="addPeserta()" style="width: auto; padding: 8px 16px; font-size: 0.9rem;">Tambah</button>
+          </div>
+          <!-- NOTIFIKASI TAMBAH PESERTA -->
+          <div id="alertTambahPeserta" class="inline-alert"></div>
+        </div>
+      </div>
+      
+      <div class="table-wrapper">
+        <table id="tablePeserta">
+          <thead><tr><th>Nama</th><th style="text-align:right;">Aksi</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT PESERTA -->
+  <div class="modal-overlay" id="modalPeserta">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">Edit Nama Peserta</div>
+        <button class="close-btn" onclick="closeModal('modalPeserta')">&times;</button>
+      </div>
+      <input type="hidden" id="editOldNama">
+      <div class="form-group">
+        <label>Nama Baru</label>
+        <input type="text" id="editNewNama">
+      </div>
+      <button onclick="submitEditPeserta()">Simpan Perubahan</button>
+      
+      <!-- NOTIFIKASI EDIT PESERTA -->
+      <div id="alertEditPeserta" class="inline-alert"></div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT IURAN -->
+  <div class="modal-overlay" id="modalIuran">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">Edit Data Iuran</div>
+        <button class="close-btn" onclick="closeModal('modalIuran')">&times;</button>
+      </div>
+      <input type="hidden" id="editIuranId">
+      <div class="form-group">
+        <label>Nama Peserta</label>
+        <select id="editIuranNama"></select>
+      </div>
+      <div class="flex-row" style="gap: 10px;">
+        <div class="form-group" style="flex: 2;">
+          <label>Bulan</label>
+          <select id="editIuranBulan"></select>
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label>Tahun</label>
+          <select id="editIuranTahun"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Besaran (Rp)</label>
+        <input type="text" id="editIuranBesaran" placeholder="100.000" oninput="formatRupiah(this)">
+      </div>
+      <button onclick="submitEditIuran()">Simpan Perubahan</button>
+      
+      <!-- NOTIFIKASI EDIT IURAN -->
+      <div id="alertEditIuran" class="inline-alert"></div>
+    </div>
+  </div>
+
+  <!-- FLOATING TOAST (UNTUK HAPUS DLL) -->
+  <div id="toast"></div>
+
+  <script>
+    let globalData = {};
+
+    // Load data awal
+    google.script.run.withSuccessHandler(renderData).getAdminData();
+
+    // ============== FUNGSI NOTIFIKASI ==============
+    // 1. Notifikasi Inline (muncul di bawah tombol)
+    function showInline(id, message, type = 'success') {
+      const el = document.getElementById(id);
+      el.innerText = message;
+      el.className = 'inline-alert show ' + type;
+      
+      // Hilangkan notifikasi setelah 3 detik
+      setTimeout(() => {
+        el.className = 'inline-alert';
+      }, 3000);
+    }
+
+    // 2. Notifikasi Toast (muncul melayang di bawah layar)
+    function showToast(message, type = 'success') {
+      const el = document.getElementById('toast');
+      el.innerText = message;
+      el.className = 'show ' + type;
+      
+      // Hilangkan setelah 3 detik
+      setTimeout(() => {
+        el.className = '';
+      }, 3000);
+    }
+
+    function renderData(data) {
+      globalData = data;
+      
+      // Render Dropdown Nama
+      const optNama = '<option value="">-- Pilih Nama --</option>' + data.peserta.map(p => `<option value="${p}">${p}</option>`).join('');
+      document.getElementById('inputNama').innerHTML = optNama;
+      document.getElementById('editIuranNama').innerHTML = optNama;
+
+      // Render Dropdown Bulan (1-12)
+      const bulanIndo = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+      const optBulan = bulanIndo.map((b, i) => `<option value="${String(i+1).padStart(2, '0')}">${b}</option>`).join('');
+      document.getElementById('inputBulan').innerHTML = optBulan;
+      document.getElementById('editIuranBulan').innerHTML = optBulan;
+
+      // Render Dropdown Tahun
+      const optTahun = data.years.map(y => `<option value="${y}">${y}</option>`).join('');
+      document.getElementById('inputTahun').innerHTML = optTahun;
+      document.getElementById('editIuranTahun').innerHTML = optTahun;
+      
+      // Set default input tahun ke tahun saat ini
+      document.getElementById('inputTahun').value = new Date().getFullYear().toString();
+
+      // Render Tabel Iuran
+      const tbIuran = document.querySelector('#tableIuran tbody');
+      if(data.iuran.length === 0) {
+         tbIuran.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Belum ada data pembayaran</td></tr>';
+      } else {
+        tbIuran.innerHTML = data.iuran.map(i => {
+          const [thn, bln] = i.bulan.split('-');
+          const namaBulan = bulanIndo[parseInt(bln)-1] + ' ' + thn;
+          return `<tr>
+            <td style="font-weight:600;">${namaBulan}</td>
+            <td>${i.nama}</td>
+            <td style="color:var(--success); font-weight:600;">Rp ${i.besaran.toLocaleString('id-ID')}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button class="btn-sm btn-warning" onclick="openEditIuran('${i.id}', '${i.nama}', '${i.bulan}', ${i.besaran})">Edit</button>
+              <button class="btn-sm btn-danger" onclick="hapusIuran('${i.id}')">Hapus</button>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      // Render Tabel Peserta
+      const tbPeserta = document.querySelector('#tablePeserta tbody');
+      if(data.peserta.length === 0) {
+         tbPeserta.innerHTML = '<tr><td colspan="2" style="text-align:center; color:var(--text-muted);">Belum ada peserta</td></tr>';
+      } else {
+        tbPeserta.innerHTML = data.peserta.map(p => `
+          <tr>
+            <td style="font-weight:500;">${p}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button class="btn-sm btn-warning" onclick="openEditPeserta('${p}')">Edit Nama</button>
+              <button class="btn-sm btn-danger" onclick="hapusPeserta('${p}')">Hapus</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // ============== UTILITY: FORMAT RUPIAH ==============
+    function formatRupiah(el) {
+      let val = el.value.replace(/[^0-9]/g, '');
+      if (val) {
+        el.value = parseInt(val, 10).toLocaleString('id-ID');
+      } else {
+        el.value = '';
+      }
+    }
+
+    // ============== AKSI PESERTA ==============
+    function addPeserta() {
+      const nama = document.getElementById('newPeserta').value;
+      if(!nama) return showInline('alertTambahPeserta', 'Nama tidak boleh kosong!', 'error');
+      
+      google.script.run.withSuccessHandler((data) => {
+        document.getElementById('newPeserta').value = '';
+        renderData(data);
+        showInline('alertTambahPeserta', 'Peserta berhasil ditambahkan!', 'success');
+      }).withFailureHandler(err => showInline('alertTambahPeserta', err.message, 'error')).addPeserta(nama);
+    }
+
+    function openEditPeserta(nama) {
+      document.getElementById('editOldNama').value = nama;
+      document.getElementById('editNewNama').value = nama;
+      document.getElementById('modalPeserta').classList.add('active');
+    }
+
+    function submitEditPeserta() {
+      const oldN = document.getElementById('editOldNama').value;
+      const newN = document.getElementById('editNewNama').value;
+      if(!newN) return showInline('alertEditPeserta', 'Nama tidak boleh kosong!', 'error');
+
+      google.script.run.withSuccessHandler((data) => {
+        renderData(data);
+        showToast('Nama peserta berhasil diperbarui!', 'success');
+        setTimeout(() => closeModal('modalPeserta'), 1000); // Tutup modal setelah 1 detik
+      }).withFailureHandler(err => showInline('alertEditPeserta', err.message, 'error')).editPeserta(oldN, newN);
+    }
+
+    function hapusPeserta(nama) {
+      if(!confirm('Hapus ' + nama + '? Semua riwayat iurannya juga akan terhapus.')) return;
+      google.script.run.withSuccessHandler((data) => {
+        renderData(data);
+        showToast('Peserta berhasil dihapus!', 'error'); // Gunakan warna merah untuk hapus
+      }).hapusPeserta(nama);
+    }
+
+    // ============== AKSI IURAN ==============
+    function tambahIuran() {
+      const nama = document.getElementById('inputNama').value;
+      const bulan = document.getElementById('inputBulan').value;
+      const tahun = document.getElementById('inputTahun').value;
+      
+      const besaranRaw = document.getElementById('inputBesaran').value;
+      const besaran = besaranRaw.replace(/\./g, '');
+      
+      if(!nama || !besaran) return showInline('alertTambahIuran', 'Lengkapi nama dan besaran iuran!', 'error');
+      
+      const formatBulan = tahun + '-' + bulan;
+
+      google.script.run.withSuccessHandler((data) => {
+        document.getElementById('inputBesaran').value = '';
+        renderData(data);
+        showInline('alertTambahIuran', 'Pembayaran berhasil dicatat!', 'success');
+      }).withFailureHandler(err => showInline('alertTambahIuran', err.message, 'error')).tambahIuran(nama, formatBulan, besaran);
+    }
+
+    function openEditIuran(id, nama, bulan, besaran) {
+      const [thn, bln] = bulan.split('-');
+      document.getElementById('editIuranId').value = id;
+      document.getElementById('editIuranNama').value = nama;
+      document.getElementById('editIuranBulan').value = bln;
+      document.getElementById('editIuranTahun').value = thn;
+      document.getElementById('editIuranBesaran').value = parseInt(besaran, 10).toLocaleString('id-ID');
+      
+      document.getElementById('modalIuran').classList.add('active');
+    }
+
+    function submitEditIuran() {
+      const id = document.getElementById('editIuranId').value;
+      const nama = document.getElementById('editIuranNama').value;
+      const bln = document.getElementById('editIuranBulan').value;
+      const thn = document.getElementById('editIuranTahun').value;
+      
+      const besaranRaw = document.getElementById('editIuranBesaran').value;
+      const besaran = besaranRaw.replace(/\./g, '');
+      
+      if(!nama || !besaran) return showInline('alertEditIuran', 'Lengkapi form!', 'error');
+
+      const formatBulan = thn + '-' + bln;
+
+      google.script.run.withSuccessHandler((data) => {
+        renderData(data);
+        showToast('Data iuran berhasil diperbarui!', 'success');
+        setTimeout(() => closeModal('modalIuran'), 1000); // Tutup modal setelah 1 detik
+      }).withFailureHandler(err => showInline('alertEditIuran', err.message, 'error')).editIuran(id, nama, formatBulan, besaran);
+    }
+
+    function hapusIuran(id) {
+      if(!confirm('Hapus data pembayaran ini?')) return;
+      google.script.run.withSuccessHandler((data) => {
+        renderData(data);
+        showToast('Data iuran berhasil dihapus!', 'error'); // Gunakan warna merah untuk hapus
+      }).hapusIuran(id);
+    }
+
+    // Modal Utility
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+      // Bersihkan notifikasi error jika ada
+      if(id === 'modalPeserta') document.getElementById('alertEditPeserta').className = 'inline-alert';
+      if(id === 'modalIuran') document.getElementById('alertEditIuran').className = 'inline-alert';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <?!= include('Styles'); ?>
+  <style>
+    .hero { background: linear-gradient(135deg, var(--primary), #7c3aed); border-radius: var(--radius); padding: 40px 20px; text-align: center; color: white; margin-bottom: 25px; box-shadow: var(--shadow-lg); }
+    .hero h2 { color: rgba(255,255,255,0.9); font-size: 1rem; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; }
+    .hero .total { font-size: 3rem; font-weight: 700; margin: 10px 0; }
+    
+    .month-card { background: var(--surface); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow-sm); border-left: 4px solid var(--border); }
+    .month-card.lunas { border-left-color: var(--success); }
+    .month-card.belum { border-left-color: var(--danger); }
+    
+    .month-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px dashed var(--border); }
+    .month-title { font-weight: 700; font-size: 1.2rem; color: var(--text-main); }
+    
+    .list-section { margin-bottom: 15px; }
+    .list-title { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-bottom: 10px; }
+    
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag { padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+    .tag.paid { background: var(--primary-light); color: var(--primary); }
+    .tag.unpaid { background: var(--bg); color: var(--text-muted); border: 1px dashed var(--border); }
+    
+    .footer { text-align: center; padding: 20px 0; font-size: 0.85rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 style="margin-bottom: 20px;">Iuran Liburan Brastagi</h1>
+    
+    <div id="loading" class="text-muted" style="text-align:center; padding: 50px;">Memuat data...</div>
+
+    <div id="content" class="hidden">
+      <div class="hero">
+        <h2>Total Iuran Terkumpul</h2>
+        <div class="total" id="totalKeseluruhan">Rp 0</div>
+        <div id="infoPeserta" style="font-size: 0.9rem; background: rgba(255,255,255,0.2); display: inline-block; padding: 4px 12px; border-radius: 20px;">0 Peserta</div>
+      </div>
+
+      <div id="monthlyList"></div>
+      
+      <div class="footer">
+        Data diperbarui secara otomatis pada: <strong id="updateTime"></strong>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    google.script.run
+      .withSuccessHandler(renderData)
+      .withFailureHandler(err => {
+        document.getElementById('loading').innerHTML = 'Gagal memuat data: ' + err.message;
+      })
+      .getPublicData();
+
+    function renderData(data) {
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('content').classList.remove('hidden');
+
+      document.getElementById('totalKeseluruhan').innerText = 'Rp ' + data.totalTerkumpul.toLocaleString('id-ID');
+      document.getElementById('infoPeserta').innerText = data.jumlahPeserta + ' Peserta Terdaftar';
+      document.getElementById('updateTime').innerText = data.diperbarui;
+
+      const container = document.getElementById('monthlyList');
+      
+      if (data.perBulan.length === 0) {
+        container.innerHTML = '<div class="card text-center text-muted">Belum ada data iuran yang masuk.</div>';
+        return;
+      }
+
+      container.innerHTML = data.perBulan.map(bulan => {
+        const cardClass = bulan.lunas ? 'lunas' : 'belum';
+        const badgeClass = bulan.lunas ? 'success' : 'warning';
+        const badgeText = bulan.lunas ? 'LUNAS' : 'BELUM LUNAS';
+
+        let pembayarHtml = bulan.pembayar.length > 0 
+          ? bulan.pembayar.map(p => `<span class="tag paid">✅ ${p.nama} <span style="opacity:0.7;font-size:0.75rem;margin-left:4px;">(${p.besaran.toLocaleString('id-ID')})</span></span>`).join('')
+          : '<span class="text-muted" style="font-size:0.85rem;">Belum ada yang bayar</span>';
+
+        let belumHtml = bulan.belum.length > 0
+          ? bulan.belum.map(p => `<span class="tag unpaid">⏳ ${p}</span>`).join('')
+          : '<span class="text-muted" style="font-size:0.85rem; color:var(--success); font-weight:600;">🎉 Semua sudah lunas!</span>';
+
+        return `
+          <div class="month-card ${cardClass}">
+            <div class="month-header">
+              <span class="month-title">${bulan.label}</span>
+              <span class="badge ${badgeClass}">${badgeText}</span>
+            </div>
+            
+            <div class="list-section">
+              <div class="list-title">SUDAH BAYAR (Rp ${bulan.total.toLocaleString('id-ID')})</div>
+              <div class="tags">${pembayarHtml}</div>
+            </div>
+            
+            <div class="list-section">
+              <div class="list-title">BELUM BAYAR</div>
+              <div class="tags">${belumHtml}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  </script>
+</body>
+</html>

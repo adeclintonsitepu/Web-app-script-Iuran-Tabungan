@@ -1,0 +1,132 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+  :root {
+    --primary: #4f46e5;
+    --primary-light: #e0e7ff;
+    --primary-hover: #4338ca;
+    --bg: #f3f4f6;
+    --surface: #ffffff;
+    --text-main: #111827;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    --success: #10b981;
+    --success-bg: #d1fae5;
+    --danger: #ef4444;
+    --danger-bg: #fee2e2;
+    --radius: 12px;
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  }
+  
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+  body { background-color: var(--bg); color: var(--text-main); line-height: 1.6; padding: 20px 15px; }
+  .container { max-width: 900px; margin: 0 auto; }
+  
+  h1 { font-size: 1.6rem; font-weight: 700; text-align: center; margin-bottom: 25px; color: var(--text-main); }
+  h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 15px; color: var(--text-main); }
+  
+  .card { background: var(--surface); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow-sm); border: 1px solid var(--border); margin-bottom: 20px; }
+  
+  /* Forms */
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; color: var(--text-muted); }
+  input[type="text"], input[type="number"], select { 
+    width: 100%; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; outline: none; background: #f9fafb; transition: all 0.2s;
+  }
+  input:focus, select:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px var(--primary-light); }
+  
+  /* Buttons */
+  button { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; width: 100%; transition: all 0.2s; }
+  button:hover { background: var(--primary-hover); }
+  button.btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+  button.btn-outline:hover { background: var(--primary-light); }
+  button.btn-sm { padding: 6px 12px; font-size: 0.8rem; width: auto; border-radius: 6px; }
+  button.btn-danger { background: var(--danger-bg); color: var(--danger); }
+  button.btn-danger:hover { background: var(--danger); color: white; }
+  button.btn-warning { background: #fef3c7; color: #b45309; }
+  button.btn-warning:hover { background: #f59e0b; color: white; }
+
+  /* Tables */
+  .table-wrapper { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background-color: #f9fafb; font-weight: 600; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; }
+  tr:last-child td { border-bottom: none; }
+  
+  /* Utilities & Grid */
+  .flex-row { display: flex; gap: 16px; align-items: flex-end; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .text-muted { color: var(--text-muted); font-size: 0.85rem; }
+  .hidden { display: none !important; }
+  .mt-3 { margin-top: 20px; }
+  .badge { display: inline-flex; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; }
+  .badge.success { background: var(--success-bg); color: #047857; }
+  .badge.warning { background: var(--danger-bg); color: #b91c1c; }
+
+  /* Modal Styling */
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  .modal-overlay.active { opacity: 1; pointer-events: auto; }
+  .modal-content { background: var(--surface); width: 90%; max-width: 450px; border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow-lg); transform: translateY(20px); transition: transform 0.3s; }
+  .modal-overlay.active .modal-content { transform: translateY(0); }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-title { font-size: 1.2rem; font-weight: 700; }
+  .close-btn { background: none; border: none; font-size: 1.5rem; color: var(--text-muted); cursor: pointer; width: auto; padding: 0; }
+  .close-btn:hover { color: var(--danger); }
+
+  /* =========================================
+     NOTIFIKASI INLINE (DI BAWAH TOMBOL)
+     ========================================= */
+  .inline-alert { 
+    padding: 10px 14px; 
+    border-radius: 6px; 
+    font-size: 0.85rem; 
+    margin-top: 10px; 
+    display: none; 
+    font-weight: 500;
+    animation: slideDown 0.3s ease-out;
+  }
+  .inline-alert.show { display: block; }
+  .inline-alert.success { background: var(--success-bg); color: #047857; border: 1px solid #34d399; }
+  .inline-alert.error { background: var(--danger-bg); color: #b91c1c; border: 1px solid #f87171; }
+  
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* =========================================
+     NOTIFIKASI FLOATING TOAST (TENGAH BAWAH)
+     ========================================= */
+  #toast { 
+    position: fixed; 
+    bottom: 30px; 
+    left: 50%; 
+    transform: translateX(-50%) translateY(20px); 
+    background: #1e293b; 
+    color: white; 
+    padding: 12px 24px; 
+    border-radius: 30px; 
+    font-size: 0.9rem; 
+    font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); 
+    opacity: 0; 
+    transition: all 0.3s; 
+    z-index: 9999; 
+    pointer-events: none; 
+    text-align: center; 
+    white-space: nowrap; 
+  }
+  #toast.show { 
+    opacity: 1; 
+    transform: translateX(-50%) translateY(0); 
+  }
+  #toast.success { background: var(--success); }
+  #toast.error { background: var(--danger); }
+
+  @media (max-width: 768px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .flex-row { flex-direction: column; align-items: stretch; }
+    #toast { width: 90%; white-space: normal; }
+  }
+</style>
